@@ -49,6 +49,7 @@ SMART SIP\
     microsip\             the MicroSIP 3.23.7 source, INSIDE pjproject (this matters)
     third_party\ffmpeg\   FFmpeg 6.1 headers + .def files + generated import libs
     third_party\sdl\      SDL2 headers + .def file + generated import lib
+  opus\                   Opus codec sources (library files only, from opus-codec.org) + pjinc\opus\opus.h wrapper
   SQLiteCpp\              SQLiteCpp library with its bundled sqlite3 amalgamation
   MicroSIP-3.23.7-src.zip original MicroSIP source, used only if pjproject\microsip\ is missing
   video_deps.zip          FFmpeg / SDL2 headers and .def files (unpacked by the script)
@@ -160,7 +161,18 @@ configurations:
 On: IPv6, TLS through **Schannel** (`PJ_SSL_SOCK_IMP_SCHANNEL`), SRTP, WebRTC echo cancellation,
 video (FFmpeg H.264/VP8/VP9 codec wrappers, SDL2 and DirectShow video devices, libyuv),
 `PJSUA_MAX_ACC` and `PJSUA_MAX_CALLS` 32, log level 5.
-Off: OpenGL, V4L2, libvpx, OpenH264, Opus, bcg729 (G.729), SILK, AMR.
+Opus: on, built from the `opus\` folder (see below).
+Off: OpenGL, V4L2, libvpx, OpenH264, bcg729 (G.729), SILK, AMR.
+
+### Opus
+
+`build_core.bat` step 0c compiles the C files in `opus\celt`, `opus\silk`, `opus\silk\float` and
+`opus\src` with `cl /MT /DOPUS_BUILD /DUSE_ALLOCA` (float build, no SIMD) into
+`opus\build\opus.lib`. pjmedia includes `<opus/opus.h>`, so `Directory.Build.targets` adds
+`opus\pjinc` to the include path; the wrapper header there forwards to `opus\include\opus.h`.
+`opus.lib` is linked into MicroSIP through the patched `microsip.vcxproj`. `config_site.h` sets
+`PJMEDIA_HAS_OPUS_CODEC 1`. Opus is BSD-licensed (`opus\COPYING`). Result code `failopus` means this
+step failed (`build_logs\0c_opus.log`).
 
 ---------------------------------------------------------------------------------------------------
 
@@ -172,6 +184,7 @@ Off: OpenGL, V4L2, libvpx, OpenH264, Opus, bcg729 (G.729), SILK, AMR.
 | `novs` | VS2017 C++ tools or `vcvars32.bat` not found. | Install the workload and MFC component. |
 | `nosrc` | `pjproject\microsip\` is missing and `MicroSIP-3.23.7-src.zip` could not be unpacked. | Check the zip is in the root, or unpack the source into `pjproject\microsip\` by hand. |
 | `novid` | The video dependency step failed. | `build_logs\0b_implibs.log` |
+| `failopus` | Opus library failed. | `build_logs\0c_opus.log` |
 | `fail1` | SQLiteCpp failed. | `build_logs\1_*.log` |
 | `fail2` | pjproject failed. | `build_logs\2_pjproject.log` |
 | `fail3` | MicroSIP failed. | `build_logs\3_microsip.log` |
@@ -202,7 +215,7 @@ lost. Keep a copy of the six edited files.
 
 ## 8. What is not included, compared with the official MicroSIP
 
-- **Opus and G.729.** The `bcg729` source is an empty submodule and Opus is not built.
+- **G.729.** The `bcg729` source is an empty submodule, so G.729 is not built. (Opus is included.)
 - **OpenSSL / DTLS-SRTP.** TLS here uses Windows Schannel. Some servers handle Schannel handshakes
   differently, which can show up as registration failures on TLS accounts.
 - **VP8 / VP9 video.** Only available if the FFmpeg DLL you supply was built with them. The one used

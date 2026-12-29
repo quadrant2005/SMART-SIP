@@ -4,6 +4,7 @@
 build_logs/
 _x/
 TEMP/
+/BACKUP*/
 
 # MicroSIP build output
 pjproject/microsip/Release/
@@ -14,6 +15,9 @@ pjproject/microsip/x64/
 pjproject/lib/
 pjproject/*/lib/
 pjproject/**/output/
+
+# Opus build output (made by build_core.bat)
+opus/build/
 
 # SQLiteCpp build output (made by build_core.bat)
 SQLiteCpp/build/

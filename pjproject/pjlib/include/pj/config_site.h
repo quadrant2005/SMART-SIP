@@ -1,5 +1,5 @@
 /* SMART SIP - pjproject config for MicroSIP 3.23.7, VS2017, video API on but no video codecs/devices yet,
- * TLS through Windows Schannel (no OpenSSL), no Opus/G.729 (phase 1). */
+ * TLS through Windows Schannel (no OpenSSL), Opus on (built from opus\), no G.729. */
 #ifndef __PJ_CONFIG_SITE_H__
 #define __PJ_CONFIG_SITE_H__
 
@@ -10,7 +10,7 @@
 
 #define PJMEDIA_HAS_VIDEO               1
 #define PJSUA_HAS_VIDEO                 1
-#define PJMEDIA_HAS_OPUS_CODEC          0
+#define PJMEDIA_HAS_OPUS_CODEC          1
 #define PJMEDIA_HAS_BCG729              0
 #define PJMEDIA_HAS_OPENCORE_AMRNB_CODEC 0
 #define PJMEDIA_HAS_OPENCORE_AMRWB_CODEC 0

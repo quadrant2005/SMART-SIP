@@ -42,6 +42,23 @@ set "INCLUDE=%PJ%\third_party\ffmpeg\include;%PJ%\third_party\sdl\include;%INCLU
 set "LIB=%PJ%\third_party\ffmpeg\Win32;%PJ%\third_party\sdl\Win32;%LIB%"
 echo [ok] video deps
 
+rem ---- step 0c: Opus codec library (compiled directly from the opus\ folder; float build, no SIMD) ----
+set "OPUS=%ROOT%opus"
+if exist "%OPUS%\build\opus.lib" goto opusdone
+echo [0c] Building opus.lib ...
+if exist "%OPUS%\build\obj" rmdir /s /q "%OPUS%\build\obj"
+mkdir "%OPUS%\build\obj"
+pushd "%OPUS%\build\obj"
+cl /nologo /c /O2 /MT /DNDEBUG /DOPUS_BUILD /DUSE_ALLOCA /D_CRT_SECURE_NO_WARNINGS /I"%OPUS%\include" /I"%OPUS%\celt" /I"%OPUS%\silk" /I"%OPUS%\silk\float" /I"%OPUS%\src" "%OPUS%\celt\*.c" "%OPUS%\silk\*.c" "%OPUS%\silk\float\*.c" "%OPUS%\src\*.c" > "%LOGS%\0c_opus.log" 2>&1
+if errorlevel 1 popd & goto failopus
+lib /nologo /OUT:"%OPUS%\build\opus.lib" *.obj >> "%LOGS%\0c_opus.log" 2>&1
+if errorlevel 1 popd & goto failopus
+popd
+:opusdone
+set "INCLUDE=%OPUS%\pjinc;%INCLUDE%"
+set "LIB=%OPUS%\build;%LIB%"
+echo [ok] opus.lib
+
 rem ---- step 1: SQLiteCpp (compiled directly, VS2017's CMake is too old) ----
 if exist "%SQL%\build\Release\SQLiteCpp.lib" goto sqldone
 echo [1/3] Building SQLiteCpp...
@@ -92,6 +109,10 @@ goto end
 :novs
 echo novs>"%LOGS%\result.txt"
 echo [FAIL] VS2017 C++ tools (vcvars32.bat) not found. Install the "Desktop development with C++" workload plus "MFC and ATL support".
+goto end
+:failopus
+echo failopus>"%LOGS%\result.txt"
+echo [FAIL] Opus step. See %LOGS%\0c_opus.log
 goto end
 :fail1
 echo fail1>"%LOGS%\result.txt"
