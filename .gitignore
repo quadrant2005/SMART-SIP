@@ -1,0 +1,44 @@
+# SMART SIP - build output and local files that should not be committed
+
+# our own logs and scratch
+build_logs/
+_x/
+TEMP/
+
+# MicroSIP build output
+pjproject/microsip/Release/
+pjproject/microsip/Debug/
+pjproject/microsip/x64/
+
+# pjproject build output (libraries, object files, per-project output folders)
+pjproject/lib/
+pjproject/*/lib/
+pjproject/**/output/
+
+# SQLiteCpp build output (made by build_core.bat)
+SQLiteCpp/build/
+
+# import libraries generated from the .def files by build_core.bat
+pjproject/third_party/ffmpeg/Win32/*.lib
+pjproject/third_party/ffmpeg/Win32/*.exp
+pjproject/third_party/sdl/Win32/*.lib
+pjproject/third_party/sdl/Win32/*.exp
+
+# not used by this build (original MicroSIP third_party folder)
+/third_party/
+
+# Visual Studio / compiler leftovers
+.vs/
+*.suo
+*.user
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.ipch
+*.pch
+*.tlog
+*.lastbuildstate
+*.exp
+*.sdf
+*.opensdf

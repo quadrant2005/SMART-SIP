@@ -1,0 +1,7 @@
+<Project>
+  <!-- SMART SIP: make FFmpeg 6.1 / SDL2 headers and import libs visible to every pjproject + MicroSIP project -->
+  <PropertyGroup>
+    <IncludePath>$(MSBuildThisFileDirectory)third_party\ffmpeg\include;$(MSBuildThisFileDirectory)third_party\sdl\include;$(IncludePath)</IncludePath>
+    <LibraryPath>$(MSBuildThisFileDirectory)third_party\ffmpeg\Win32;$(MSBuildThisFileDirectory)third_party\sdl\Win32;$(LibraryPath)</LibraryPath>
+  </PropertyGroup>
+</Project>
