@@ -10,6 +10,11 @@
 #define IDD_DIALER	103
 #define IDD_CALLS	104
 #define IDD_CONTACTS	105
+#define IDD_STATS	264
+#define IDC_STATS_PORTS	1208
+#define IDC_STATS_FEED	1209
+#define IDC_STATS_CLEAR	1210
+#define IDC_STATS_PAUSE	1211
 #define IDD_ADD	106
 #define IDD_ACCOUNT	107
 #define IDD_SETTINGS	108
@@ -516,9 +521,9 @@
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        264
+#define _APS_NEXT_RESOURCE_VALUE        265
 #define _APS_NEXT_COMMAND_VALUE         32824
-#define _APS_NEXT_CONTROL_VALUE         1208
+#define _APS_NEXT_CONTROL_VALUE         1212
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

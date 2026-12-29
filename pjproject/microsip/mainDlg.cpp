@@ -2280,6 +2280,15 @@ BOOL MainDlg::OnInitDialog()
         pageContacts->SetWindowPos(NULL, 0, offset, pageRect.Width() + widthAdd, pageRect.Height() + heightAdd, SWP_NOZORDER);
         AutoMove(pageContacts->m_hWnd, 0, 0, 100, 100);
 
+        pageStats = new StatsDlg(this);
+        tabItem.pszText = _T("Stats");
+        tabItem.iImage = 1;
+        tabItem.lParam = (LPARAM)pageStats;
+        m_mainTab.InsertItem(m_mainTab.GetItemCount(), &tabItem);
+        pageStats->GetWindowRect(pageRect);
+        pageStats->SetWindowPos(NULL, 0, offset, pageRect.Width() + widthAdd, pageRect.Height() + heightAdd, SWP_NOZORDER);
+        AutoMove(pageStats->m_hWnd, 0, 0, 100, 100);
+
     m_mainTab.SetCurSel(accountSettings.activeTab);
 
     BOOL minimized = !lstrcmp(theApp.m_lpCmdLine, _T("/minimized"));
@@ -3237,6 +3246,10 @@ void MainDlg::OnTimerCall()
             }
             else {
                 str.Format(_T("%s %s"), Translate(_T("Connected")), MSIP::GetDuration(duration, true));
+                CString mediaInfo = StatsCallSummary(call_id);
+                if (!mediaInfo.IsEmpty()) {
+                    str += _T("  |  ") + mediaInfo;
+                }
             }
         }
         else {
@@ -3650,12 +3663,16 @@ void MainDlg::PJCreateRaw()
         pjsua_logging_config log_cfg;
         pjsua_logging_config_default(&log_cfg);
         log_cfg.decor |= PJ_LOG_HAS_CR;
+        log_cfg.cb = &StatsLogCallback; // also feed the Stats tab
         log_cfg.log_filename = MSIP::StrToPjStr(accountSettings.logFile);
         status = pjsua_init(&ua_cfg, &log_cfg, &media_cfg);
         free(log_cfg.log_filename.ptr);
     }
     else {
-        status = pjsua_init(&ua_cfg, NULL, &media_cfg);
+        pjsua_logging_config log_cfg;
+        pjsua_logging_config_default(&log_cfg);
+        log_cfg.cb = &StatsLogCallback; // Stats tab only, no log file
+        status = pjsua_init(&ua_cfg, &log_cfg, &media_cfg);
     }
 
     free(ua_cfg.user_agent.ptr);

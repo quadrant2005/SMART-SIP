@@ -213,6 +213,10 @@ lost. Keep a copy of the six edited files.
 
 ---------------------------------------------------------------------------------------------------
 
+### Stats tab
+
+A fourth tab after Contacts. The top list shows the ports the app has open: the SIP listeners (UDP/TCP/TLS) and, for each active call, the RTP/RTCP ports, codec, SRTP state and remote address. The bottom pane is a live feed of everything pjsua writes to the log file, and also works when file logging is off. It has Clear and Pause buttons. Source: `pjproject\microsip\StatsDlg.cpp/.h`, hooked in via the pjsua log callback in `mainDlg.cpp`.
+
 ## 8. What is not included, compared with the official MicroSIP
 
 - **G.729.** The `bcg729` source is an empty submodule, so G.729 is not built. (Opus is included.)

@@ -372,6 +372,7 @@
     <ClCompile Include="CListCtrl_SortItemsEx.cpp" />
     <ClCompile Include="ClosableTabCtrl.cpp" />
     <ClCompile Include="Contacts.cpp" />
+    <ClCompile Include="StatsDlg.cpp" />
     <ClCompile Include="Data\CallsRepository.cpp" />
     <ClCompile Include="Data\ContactsRepository.cpp" />
     <ClCompile Include="Data\Database.cpp" />
@@ -457,6 +458,7 @@
     <ClInclude Include="ClosableTabCtrl.h" />
     <ClInclude Include="const.h" />
     <ClInclude Include="Contacts.h" />
+    <ClInclude Include="StatsDlg.h" />
     <ClInclude Include="Data\CallsRepository.h" />
     <ClInclude Include="Data\ContactsRepository.h" />
     <ClInclude Include="Data\Database.h" />

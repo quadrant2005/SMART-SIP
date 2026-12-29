@@ -44,6 +44,7 @@
 #include "Dialer.h"
 #include "Contacts.h"
 #include "Calls.h"
+#include "StatsDlg.h"
 #include "PreviewDlg.h"
 #include "TransferDlg.h"
 #include "StatusBar.h"
@@ -77,6 +78,7 @@ public:
     bool usersDirectoryLoaded = false;
     bool shortcutsURLLoaded = false;
     Calls* pageCalls = nullptr;
+    StatsDlg* pageStats = nullptr;
 
     CArray <RinginDlg*> ringinDlgs;
     CString dialNumberDelayed;
