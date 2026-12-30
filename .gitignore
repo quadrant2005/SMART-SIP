@@ -19,6 +19,9 @@ pjproject/**/output/
 # Opus build output (made by build_core.bat)
 opus/build/
 
+# LAME build output (made by build_core.bat)
+lame/build/
+
 # SQLiteCpp build output (made by build_core.bat)
 SQLiteCpp/build/
 

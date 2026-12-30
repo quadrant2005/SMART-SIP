@@ -18,6 +18,8 @@
  */
 #include <pjsua-lib/pjsua.h>
 #include <pjsua-lib/pjsua_internal.h>
+#include <pj/file_io.h>
+#include <lame.h>   /* SMART SIP: MP3 call recording (LAME, built from lame\ folder) */
 
 #if defined(PJSUA_MEDIA_HAS_PJMEDIA) && PJSUA_MEDIA_HAS_PJMEDIA != 0
 
@@ -1711,6 +1713,159 @@ PJ_DEF(pj_status_t) pjsua_tone_detector_destroy(pjsua_recorder_id id)
  * Create a file recorder, and automatically connect this recorder to
  * the conference bridge.
  */
+/*
+ * SMART SIP: MP3 recorder port (LAME), used for recordings named *.mp3.
+ * Upstream pjsua only supports WAV; this adds a write-only media port that
+ * feeds the conference bridge frames to libmp3lame and writes the stream.
+ */
+#define SIG_PORT_MP3_WRITER     PJMEDIA_SIG_CLASS_PORT_AUD('M','3')
+
+struct mp3_port
+{
+    pjmedia_port        base;
+    pj_oshandle_t       fd;
+    lame_global_flags  *lame;
+    unsigned            channels;
+    unsigned            spf;        /* samples per frame, all channels */
+    pj_int16_t         *silence;
+    unsigned char      *outbuf;
+    unsigned            outbuf_size;
+};
+
+static pj_status_t mp3_write_out(struct mp3_port *mp, int n)
+{
+    pj_ssize_t sz;
+    if (n <= 0)
+        return PJ_SUCCESS;
+    sz = n;
+    return pj_file_write(mp->fd, mp->outbuf, &sz);
+}
+
+static pj_status_t mp3_put_frame(pjmedia_port *this_port,
+                                 pjmedia_frame *frame)
+{
+    struct mp3_port *mp = (struct mp3_port*)this_port;
+    const pj_int16_t *samples;
+    unsigned count, done = 0;
+
+    if (frame->type == PJMEDIA_FRAME_TYPE_AUDIO && frame->buf && frame->size) {
+        samples = (const pj_int16_t*)frame->buf;
+        count = (unsigned)(frame->size / 2);
+    } else {
+        /* keep the recording timeline: write one frame of silence */
+        samples = mp->silence;
+        count = mp->spf;
+    }
+
+    while (done + mp->channels <= count) {
+        unsigned chunk = count - done;
+        unsigned nframes;
+        int n;
+        if (chunk > mp->spf)
+            chunk = mp->spf;
+        nframes = chunk / mp->channels;
+        if (nframes == 0)
+            break;
+        if (mp->channels == 1) {
+            n = lame_encode_buffer(mp->lame, samples + done, samples + done,
+                                   (int)nframes, mp->outbuf,
+                                   (int)mp->outbuf_size);
+        } else {
+            n = lame_encode_buffer_interleaved(mp->lame,
+                                   (short*)(samples + done), (int)nframes,
+                                   mp->outbuf, (int)mp->outbuf_size);
+        }
+        if (n < 0)
+            return PJ_EUNKNOWN;
+        if (mp3_write_out(mp, n) != PJ_SUCCESS)
+            return PJ_EUNKNOWN;
+        done += nframes * mp->channels;
+    }
+    return PJ_SUCCESS;
+}
+
+static pj_status_t mp3_get_frame(pjmedia_port *this_port, pjmedia_frame *frame)
+{
+    PJ_UNUSED_ARG(this_port);
+    PJ_UNUSED_ARG(frame);
+    return PJ_EINVALIDOP;
+}
+
+static pj_status_t mp3_on_destroy(pjmedia_port *this_port)
+{
+    struct mp3_port *mp = (struct mp3_port*)this_port;
+    if (mp->lame) {
+        int n = lame_encode_flush(mp->lame, mp->outbuf, (int)mp->outbuf_size);
+        mp3_write_out(mp, n);
+        lame_close(mp->lame);
+        mp->lame = NULL;
+    }
+    if (mp->fd) {
+        pj_file_close(mp->fd);
+        mp->fd = NULL;
+    }
+    return PJ_SUCCESS;
+}
+
+static pj_status_t mp3_writer_create(pj_pool_t *pool, const char *filename,
+                                     unsigned clock_rate, unsigned channels,
+                                     unsigned samples_per_frame,
+                                     pjmedia_port **p_port)
+{
+    struct mp3_port *mp;
+    pj_str_t name;
+    pj_status_t status;
+
+    if (channels < 1 || channels > 2 || samples_per_frame == 0)
+        return PJ_EINVAL;
+
+    mp = PJ_POOL_ZALLOC_T(pool, struct mp3_port);
+    if (!mp)
+        return PJ_ENOMEM;
+
+    pj_strdup2(pool, &name, filename);
+    pjmedia_port_info_init(&mp->base.info, &name, SIG_PORT_MP3_WRITER,
+                           clock_rate, channels, 16, samples_per_frame);
+    mp->base.put_frame = &mp3_put_frame;
+    mp->base.get_frame = &mp3_get_frame;
+    mp->base.on_destroy = &mp3_on_destroy;
+
+    mp->channels = channels;
+    mp->spf = samples_per_frame;
+    mp->silence = (pj_int16_t*)pj_pool_zalloc(pool, samples_per_frame * 2);
+    mp->outbuf_size = (samples_per_frame * 5) / 4 + 7200;
+    mp->outbuf = (unsigned char*)pj_pool_alloc(pool, mp->outbuf_size);
+    if (!mp->silence || !mp->outbuf)
+        return PJ_ENOMEM;
+
+    mp->lame = lame_init();
+    if (!mp->lame)
+        return PJ_ENOMEM;
+    lame_set_in_samplerate(mp->lame, (int)clock_rate);
+    lame_set_num_channels(mp->lame, (int)channels);
+    lame_set_mode(mp->lame, channels == 1 ? MONO : JOINT_STEREO);
+    lame_set_brate(mp->lame, channels == 1 ? 64 : 96);
+    lame_set_quality(mp->lame, 5);
+    lame_set_bWriteVbrTag(mp->lame, 0);   /* we write a plain CBR stream */
+    if (lame_init_params(mp->lame) < 0) {
+        lame_close(mp->lame);
+        mp->lame = NULL;
+        return PJ_ENOTSUP;
+    }
+
+    status = pj_file_open(pool, filename, PJ_O_WRONLY | PJ_O_CLOEXEC, &mp->fd);
+    if (status != PJ_SUCCESS) {
+        lame_close(mp->lame);
+        mp->lame = NULL;
+        return status;
+    }
+
+    PJ_LOG(4,(THIS_FILE, "MP3 recorder (LAME) %s: %u Hz, %u ch",
+              filename, clock_rate, channels));
+    *p_port = &mp->base;
+    return PJ_SUCCESS;
+}
+
 PJ_DEF(pj_status_t) pjsua_recorder_create( const pj_str_t *filename,
                                            unsigned enc_type,
                                            void *enc_param,
@@ -1805,7 +1960,11 @@ PJ_DEF(pj_status_t) pjsua_recorder_create( const pj_str_t *filename,
     } else {
         PJ_UNUSED_ARG(enc_param);
         port = NULL;
-        status = PJ_ENOTSUP;
+        status = mp3_writer_create(pool, path,
+                                   pjsua_var.media_cfg.clock_rate,
+                                   pjsua_var.mconf_cfg.channel_count,
+                                   pjsua_var.mconf_cfg.samples_per_frame,
+                                   &port);
     }
 
     if (status != PJ_SUCCESS) {

@@ -185,6 +185,7 @@ step failed (`build_logs\0c_opus.log`).
 | `nosrc` | `pjproject\microsip\` is missing and `MicroSIP-3.23.7-src.zip` could not be unpacked. | Check the zip is in the root, or unpack the source into `pjproject\microsip\` by hand. |
 | `novid` | The video dependency step failed. | `build_logs\0b_implibs.log` |
 | `failopus` | Opus library failed. | `build_logs\0c_opus.log` |
+| `faillame` | LAME MP3 library failed. | `build_logs\0d_lame.log` |
 | `fail1` | SQLiteCpp failed. | `build_logs\1_*.log` |
 | `fail2` | pjproject failed. | `build_logs\2_pjproject.log` |
 | `fail3` | MicroSIP failed. | `build_logs\3_microsip.log` |
@@ -212,6 +213,10 @@ If you delete `pjproject\microsip\`, a re-extract restores the unmodified source
 lost. Keep a copy of the six edited files.
 
 ---------------------------------------------------------------------------------------------------
+
+### MP3 call recording (LAME)
+
+Upstream pjsua only writes WAV recordings and returns `PJ_ENOTSUP` for `.mp3`. This build adds an MP3 recorder port to `pjsip\src\pjsua-lib\pjsua_aud.c` (`mp3_writer_create`) that feeds the conference-bridge audio to libmp3lame. The LAME 3.100 encoder sources (from https://github.com/lameproject/lame, LGPL) are in `lame\`; `build_core.bat` step 0d compiles `libmp3lame` into `lame\build\lame.lib`, which is linked statically into the exe, so no `lame_enc.dll` is needed. Recordings are CBR (64 kbit/s mono, 96 kbit/s stereo). Choose MP3 in Settings > Recording.
 
 ### Stats tab
 

@@ -59,6 +59,23 @@ set "INCLUDE=%OPUS%\pjinc;%INCLUDE%"
 set "LIB=%OPUS%\build;%LIB%"
 echo [ok] opus.lib
 
+rem ---- step 0d: LAME MP3 encoder library (libmp3lame compiled from the lame\ folder; used for .mp3 call recording) ----
+set "LAME=%ROOT%lame"
+if exist "%LAME%\build\lame.lib" goto lamedone
+echo [0d] Building lame.lib ...
+if exist "%LAME%\build\obj" rmdir /s /q "%LAME%\build\obj"
+mkdir "%LAME%\build\obj"
+pushd "%LAME%\build\obj"
+cl /nologo /c /O2 /MT /DNDEBUG /DWIN32 /DHAVE_CONFIG_H /D_CRT_SECURE_NO_WARNINGS /I"%LAME%" /I"%LAME%\libmp3lame" /I"%LAME%\include" "%LAME%\libmp3lame\*.c" > "%LOGS%\0d_lame.log" 2>&1
+if errorlevel 1 popd & goto faillame
+lib /nologo /OUT:"%LAME%\build\lame.lib" *.obj >> "%LOGS%\0d_lame.log" 2>&1
+if errorlevel 1 popd & goto faillame
+popd
+:lamedone
+set "INCLUDE=%LAME%\include;%INCLUDE%"
+set "LIB=%LAME%\build;%LIB%"
+echo [ok] lame.lib
+
 rem ---- step 1: SQLiteCpp (compiled directly, VS2017's CMake is too old) ----
 if exist "%SQL%\build\Release\SQLiteCpp.lib" goto sqldone
 echo [1/3] Building SQLiteCpp...
@@ -109,6 +126,10 @@ goto end
 :novs
 echo novs>"%LOGS%\result.txt"
 echo [FAIL] VS2017 C++ tools (vcvars32.bat) not found. Install the "Desktop development with C++" workload plus "MFC and ATL support".
+goto end
+:faillame
+echo faillame>"%LOGS%\result.txt"
+echo [FAIL] LAME step. See %LOGS%\0d_lame.log
 goto end
 :failopus
 echo failopus>"%LOGS%\result.txt"
