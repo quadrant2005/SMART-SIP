@@ -76,6 +76,39 @@ set "INCLUDE=%LAME%\include;%INCLUDE%"
 set "LIB=%LAME%\build;%LIB%"
 echo [ok] lame.lib
 
+rem ---- step 0e: OpenSSL 3.5 (libcrypto + libssl, static). Used ONLY for DTLS-SRTP media encryption; SIP TLS still uses Windows Schannel ----
+set "OSSL=%ROOT%openssl35"
+if exist "%OSSL%\build\ossl_ok.flag" goto ossldone
+echo [0e] Unpacking openssl35_src.zip ...
+tar -xf "%ROOT%openssl35_src.zip" -C "%ROOT:~0,-1%"
+if errorlevel 1 goto failossl
+echo [0e] Building OpenSSL libcrypto/libssl - this takes a few minutes ...
+if exist "%OSSL%\obj" rmdir /s /q "%OSSL%\obj"
+if not exist "%OSSL%\build" mkdir "%OSSL%\build"
+if exist "%OSSL%\osslfail.flag" del "%OSSL%\osslfail.flag"
+pushd "%OSSL%"
+echo OpenSSL build log> "%LOGS%\0e_openssl.log"
+for /f %%D in (rsp\_dirs.txt) do call :osslcompile %%D
+if exist "%OSSL%\osslfail.flag" popd & del "%OSSL%\osslfail.flag" & goto failossl
+lib /nologo /OUT:build\libcrypto.lib @rsp\objs_crypto.rsp >> "%LOGS%\0e_openssl.log" 2>&1
+if errorlevel 1 popd & goto failossl
+lib /nologo /OUT:build\libssl.lib @rsp\objs_ssl.rsp >> "%LOGS%\0e_openssl.log" 2>&1
+if errorlevel 1 popd & goto failossl
+echo ok> build\ossl_ok.flag
+popd
+:ossldone
+set "INCLUDE=%OSSL%\include;%INCLUDE%"
+set "LIB=%OSSL%\build;%LIB%"
+echo [ok] openssl35 (libssl.lib, libcrypto.lib)
+goto osslend
+:osslcompile
+if exist "%OSSL%\osslfail.flag" goto :eof
+if not exist "obj\%1" mkdir "obj\%1"
+cl @rsp\cflags.rsp @rsp\%1.rsp >> "%LOGS%\0e_openssl.log" 2>&1
+if errorlevel 1 echo fail> "%OSSL%\osslfail.flag"
+goto :eof
+:osslend
+
 rem ---- step 1: SQLiteCpp (compiled directly, VS2017's CMake is too old) ----
 if exist "%SQL%\build\Release\SQLiteCpp.lib" goto sqldone
 echo [1/3] Building SQLiteCpp...
@@ -126,6 +159,10 @@ goto end
 :novs
 echo novs>"%LOGS%\result.txt"
 echo [FAIL] VS2017 C++ tools (vcvars32.bat) not found. Install the "Desktop development with C++" workload plus "MFC and ATL support".
+goto end
+:failossl
+echo failossl>"%LOGS%\result.txt"
+echo [FAIL] OpenSSL step. See %LOGS%\0e_openssl.log
 goto end
 :faillame
 echo faillame>"%LOGS%\result.txt"

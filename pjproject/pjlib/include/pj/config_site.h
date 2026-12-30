@@ -1,5 +1,5 @@
 /* SMART SIP - pjproject config for MicroSIP 3.23.7, VS2017, video API on but no video codecs/devices yet,
- * TLS through Windows Schannel (no OpenSSL), Opus on (built from opus\), no G.729. */
+ * SIP TLS through Windows Schannel (OpenSSL only for DTLS-SRTP), Opus on (built from opus\), no G.729. */
 #ifndef __PJ_CONFIG_SITE_H__
 #define __PJ_CONFIG_SITE_H__
 
@@ -34,6 +34,8 @@
 #define PJMEDIA_VIDEO_DEV_HAS_V4L2      0
 
 #define PJMEDIA_HAS_SRTP                1
+/* DTLS-SRTP media keying needs OpenSSL (built from openssl35\). SIP TLS stays on Schannel above. */
+#define PJMEDIA_SRTP_HAS_DTLS           1
 #define PJMEDIA_HAS_WEBRTC_AEC          1
 
 #define PJSUA_MAX_ACC                   32

@@ -49,3 +49,4 @@ pjproject/third_party/sdl/Win32/*.exp
 *.exp
 *.sdf
 *.opensdf
+openssl35/

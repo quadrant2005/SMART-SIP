@@ -50,6 +50,8 @@ SMART SIP\
     third_party\ffmpeg\   FFmpeg 6.1 headers + .def files + generated import libs
     third_party\sdl\      SDL2 headers + .def file + generated import lib
   opus\                   Opus codec sources (library files only, from opus-codec.org) + pjinc\opus\opus.h wrapper
+  openssl35_src.zip       OpenSSL 3.5.9 sources, trimmed and pre-generated (see section 5); unpacked to openssl35\ by the build
+  tools\openssl\          the scripts used to produce that zip (only needed to refresh it)
   SQLiteCpp\              SQLiteCpp library with its bundled sqlite3 amalgamation
   MicroSIP-3.23.7-src.zip original MicroSIP source, used only if pjproject\microsip\ is missing
   video_deps.zip          FFmpeg / SDL2 headers and .def files (unpacked by the script)
@@ -162,7 +164,22 @@ On: IPv6, TLS through **Schannel** (`PJ_SSL_SOCK_IMP_SCHANNEL`), SRTP, WebRTC ec
 video (FFmpeg H.264/VP8/VP9 codec wrappers, SDL2 and DirectShow video devices, libyuv),
 `PJSUA_MAX_ACC` and `PJSUA_MAX_CALLS` 32, log level 5.
 Opus: on, built from the `opus\` folder (see below).
+DTLS-SRTP: on (`PJMEDIA_SRTP_HAS_DTLS`), using OpenSSL built from `openssl35_src.zip` (see below).
 Off: OpenGL, V4L2, libvpx, OpenH264, bcg729 (G.729), SILK, AMR.
+
+### OpenSSL (DTLS-SRTP only)
+
+DTLS-SRTP is the media-encryption mode the official MicroSIP offers in its upper SRTP settings
+(`UDP/TLS/RTP/SAVP` with a `fingerprint` line in the SDP). It needs OpenSSL inside pjmedia. SIP TLS
+(port 5061) is deliberately left on Windows Schannel, so only `transport_srtp_dtls.c` uses OpenSSL.
+
+OpenSSL's own build needs a Windows-style Perl, which most machines do not have. So the sources are
+pre-processed once on another machine (`tools\openssl\`: Configure for `VC-WIN32 no-asm no-shared`,
+run the generator rules, list the sources for `libcrypto` and `libssl`) and shipped as
+`openssl35_src.zip` (OpenSSL 3.5.9 LTS, Apache 2.0) with one `cl` response file per source folder.
+Build step `0e` unpacks it to `openssl35\` and compiles it with `cl` into `openssl35\build\libcrypto.lib`
+and `libssl.lib`. No Perl or NASM is needed. `build_core.bat` adds the include and lib paths, and
+`patches\microsip.vcxproj` links `libssl.lib;libcrypto.lib;crypt32.lib`.
 
 ### Opus
 
@@ -186,6 +203,7 @@ step failed (`build_logs\0c_opus.log`).
 | `novid` | The video dependency step failed. | `build_logs\0b_implibs.log` |
 | `failopus` | Opus library failed. | `build_logs\0c_opus.log` |
 | `faillame` | LAME MP3 library failed. | `build_logs\0d_lame.log` |
+| `failossl` | OpenSSL library failed. | `build_logs\0e_openssl.log` |
 | `fail1` | SQLiteCpp failed. | `build_logs\1_*.log` |
 | `fail2` | pjproject failed. | `build_logs\2_pjproject.log` |
 | `fail3` | MicroSIP failed. | `build_logs\3_microsip.log` |
@@ -225,8 +243,9 @@ A fourth tab after Contacts. The top list shows the ports the app has open: the 
 ## 8. What is not included, compared with the official MicroSIP
 
 - **G.729.** The `bcg729` source is an empty submodule, so G.729 is not built. (Opus is included.)
-- **OpenSSL / DTLS-SRTP.** TLS here uses Windows Schannel. Some servers handle Schannel handshakes
-  differently, which can show up as registration failures on TLS accounts.
+- **OpenSSL for SIP TLS.** DTLS-SRTP uses OpenSSL (see section 5), but SIP TLS still uses Windows
+  Schannel. Some servers handle Schannel handshakes differently, which can show up as registration
+  failures on TLS accounts.
 - **VP8 / VP9 video.** Only available if the FFmpeg DLL you supply was built with them. The one used
   here has libx264 only.
 - **Video calls** have been compiled in but not yet tested in use.
@@ -241,3 +260,5 @@ Each upstream project keeps its own licence files and headers, which must not be
 builds that include libx264 are GPL as well. If you distribute binaries you must follow those
 licences, including making the source available. The scripts, patches and notes in this folder are
 covered by the same GPL v2 licence.
+
+OpenSSL 3.x is licensed under the Apache License 2.0, which is compatible with GPL v3 but not with GPL v2 on its own. MicroSIP is "GPL v2 or later", so a binary that includes OpenSSL can be distributed under GPL v3; check this before distributing builds.
